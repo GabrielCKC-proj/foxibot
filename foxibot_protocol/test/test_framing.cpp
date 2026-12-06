@@ -14,7 +14,7 @@ TEST(Framing, EncodeArmStateV1) {
 
   EXPECT_EQ(size, 7u);
 
-  EXPECT_EQ(frame[0], 0x00);  // START
+  EXPECT_EQ(frame[0], 0xAA);  // START
   EXPECT_EQ(frame[1], 0x01);  // ARM_STATE
   EXPECT_EQ(frame[2], 0x01);  // VERSION
   EXPECT_EQ(frame[3], 0x01);  // LENGTH
@@ -30,7 +30,7 @@ TEST(Framing, EncodeHalfAngleServoCommand) {
 
   EXPECT_EQ(size, 10u);
 
-  EXPECT_EQ(frame[0], 0x00);  // START
+  EXPECT_EQ(frame[0], 0xAA);  // START
   EXPECT_EQ(frame[1], 0x00);  // SERVO_COMMAND
   EXPECT_EQ(frame[2], 0x01);  // VERSION
   EXPECT_EQ(frame[3], 0x04);  // LENGTH
@@ -55,10 +55,10 @@ TEST(Framing, EncodeStatusV1) {
 
   EXPECT_EQ(size, 13u);
 
-  EXPECT_EQ(frame[0], fp::START_BYTE);  // START
-  EXPECT_EQ(frame[1], 0x03);            // STATUS
-  EXPECT_EQ(frame[2], 0x01);            // VERSION
-  EXPECT_EQ(frame[3], 0x07);            // LENGTH
+  EXPECT_EQ(frame[0], 0xAA);  // START
+  EXPECT_EQ(frame[1], 0x03);  // STATUS
+  EXPECT_EQ(frame[2], 0x01);  // VERSION
+  EXPECT_EQ(frame[3], 0x07);  // LENGTH
 
   EXPECT_EQ(frame[4], 0x01);  // ARMED
   EXPECT_EQ(frame[5], 0x00);  // WATCHDOG OK
@@ -82,10 +82,10 @@ TEST(Framing, EncodeHeartbeatV1) {
 
   EXPECT_EQ(size, 6u);
 
-  EXPECT_EQ(frame[0], fp::START_BYTE);  // START
-  EXPECT_EQ(frame[1], 0x02);            // HEARTBEAT
-  EXPECT_EQ(frame[2], 0x01);            // VERSION
-  EXPECT_EQ(frame[3], 0x00);            // LENGTH
+  EXPECT_EQ(frame[0], 0xAA);  // START
+  EXPECT_EQ(frame[1], 0x02);  // HEARTBEAT
+  EXPECT_EQ(frame[2], 0x01);  // VERSION
+  EXPECT_EQ(frame[3], 0x00);  // LENGTH
 
   EXPECT_EQ(frame[4], 0xCD);  // CRC LOW
   EXPECT_EQ(frame[5], 0x91);  // CRC HIGH

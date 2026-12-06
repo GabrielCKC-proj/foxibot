@@ -6,7 +6,7 @@
 #include "foxibot_protocol/messages.hpp"
 
 namespace foxibot::protocol {
-constexpr std::uint8_t START_BYTE = 0x00;
+constexpr std::uint8_t START_BYTE = 0xAA;
 
 std::size_t encodeFrame(MessageType type, std::uint8_t version, const std::uint8_t * payload,
                         std::uint8_t payload_len, std::uint8_t * frame, std::size_t capacity);
