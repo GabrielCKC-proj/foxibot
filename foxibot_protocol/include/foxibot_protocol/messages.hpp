@@ -15,6 +15,9 @@ constexpr std::uint8_t ARM_STATE_VERSION = 1;
 constexpr std::uint8_t HEARTBEAT_VERSION = 1;
 constexpr std::uint8_t STATUS_VERSION = 1;
 
+constexpr std::uint8_t MESSAGE_VERSIONS[] = {SERVO_COMMAND_VERSION, ARM_STATE_VERSION,
+                                             HEARTBEAT_VERSION, STATUS_VERSION};
+
 enum class ArmState : std::uint8_t { DISARMED = 0, ARMED = 1 };
 
 enum class WatchdogState : std::uint8_t { OK = 0, FAULT = 1 };

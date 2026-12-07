@@ -50,4 +50,96 @@ std::size_t encoder(const StatusV1 & message, std::uint8_t * frame, std::size_t 
   return encodeFrame(MessageType::STATUS, STATUS_VERSION, payload, 7, frame, capacity);
 }
 
+DecoderFrame::DecoderFrame() { reset(); }
+
+DecodeResult DecoderFrame::decoder(std::uint8_t byte) {
+  switch (state) {
+    case 0:  // Start_byte verification
+      if (byte == START_BYTE) {
+        state++;
+      } else {
+        reset();
+        return DecodeResult::INCOMPLETE;
+      }
+      buffer[index] = byte;
+      index++;
+      break;
+    case 1:
+      buffer[index] = byte;
+      index++;
+      state++;
+      break;
+    case 2:
+      buffer[index] = byte;
+      index++;
+      state++;
+      break;
+    case 3:
+      buffer[index] = byte;
+      if (byte > 7) {
+        reset();
+        return DecodeResult::LENGTH_ERROR;
+      }
+      payload_length = byte;
+      index++;
+      if (payload_length == 0) {
+        state += 2;  // Sauter le PAYLOAD
+      } else {
+        state++;  // Réception du PAYLOAD
+      }
+      break;
+    case 4:
+      buffer[index] = byte;
+      index++;
+      if (index == 4 + payload_length) {
+        state++;
+      }
+      break;
+    case 5:
+      buffer[index] = byte;
+      index++;
+
+      if (index == 6 + payload_length) {
+        std::uint16_t crc_calculated = crc_16(buffer + 1, 3 + payload_length);
+        std::uint16_t crc_received =
+            buffer[index - 2] | (static_cast<std::uint16_t>(buffer[index - 1]) << 8);
+        if (crc_calculated != crc_received) {
+          reset();
+          return DecodeResult::CRC_ERROR;
+        }
+        if (buffer[1] >= sizeof(MESSAGE_VERSIONS)) {
+          reset();
+          return DecodeResult::UNKNOWN_TYPE;
+        }
+
+        if (buffer[2] != MESSAGE_VERSIONS[buffer[1]]) {
+          reset();
+          return DecodeResult::UNKNOWN_VERSION;
+        }
+        if (payload_length != 0 && buffer[1] == static_cast<std::uint8_t>(MessageType::HEARTBEAT)) {
+          reset();
+          return DecodeResult::LENGTH_ERROR;
+        } else if (payload_length == 0 &&
+                   buffer[1] != static_cast<std::uint8_t>(MessageType::HEARTBEAT)) {
+          reset();
+          return DecodeResult::LENGTH_ERROR;
+        }
+        state++;
+        return DecodeResult::FRAME_READY;
+      }
+      break;
+  }
+  return DecodeResult::INCOMPLETE;
+}
+void DecoderFrame::reset() {
+  state = 0;
+  payload_length = 0;
+  index = 0;
+  for (int i = 0; i < 13; i++) {
+    buffer[i] = 0;
+  };
+}
+const std::uint8_t * DecoderFrame::getFrame() const { return buffer; }
+std::size_t DecoderFrame::getFrameSize() const { return index; }
+
 }  // namespace foxibot::protocol

@@ -100,3 +100,139 @@ TEST(Framing, BufferSizeTest) {
   EXPECT_EQ(size, 0u);
   EXPECT_EQ(frame[0], 0xAA);
 }
+
+// Decoder tests: reference frames are independent of the encoder.
+namespace {
+
+using Result = fp::DecodeResult;
+
+// Every byte except the last must leave the decoder in INCOMPLETE.
+void expectDecodeResult(fp::DecoderFrame & decoder, const std::uint8_t * frame, std::size_t size,
+                        Result expected) {
+  ASSERT_GT(size, 0u);
+  for (std::size_t i = 0; i < size - 1; i++) {
+    EXPECT_EQ(decoder.decoder(frame[i]), Result::INCOMPLETE);
+  }
+  EXPECT_EQ(decoder.decoder(frame[size - 1]), expected);
+}
+
+void expectValidFrame(fp::DecoderFrame & decoder, const std::uint8_t * frame, std::size_t size) {
+  expectDecodeResult(decoder, frame, size, Result::FRAME_READY);
+  ASSERT_EQ(decoder.getFrameSize(), size);
+  const std::uint8_t * decoded = decoder.getFrame();
+  for (std::size_t i = 0; i < size; i++) {
+    EXPECT_EQ(decoded[i], frame[i]);
+  }
+}
+
+constexpr std::uint8_t HEARTBEAT_FRAME[] = {0xAA, 0x02, 0x01, 0x00, 0xCD, 0x91};
+
+// An error must reset the decoder so the next valid frame can be received.
+void expectRejectedFrame(const std::uint8_t * frame, std::size_t size, Result expected) {
+  fp::DecoderFrame decoder;
+  expectDecodeResult(decoder, frame, size, expected);
+  EXPECT_EQ(decoder.getFrameSize(), 0u);
+  expectValidFrame(decoder, HEARTBEAT_FRAME, sizeof(HEARTBEAT_FRAME));
+}
+
+}  // namespace
+
+TEST(Framing, DecodeArmStateV1) {
+  fp::DecoderFrame decoder;
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x01, 0x54, 0xE6};
+  expectValidFrame(decoder, frame, sizeof(frame));
+}
+
+TEST(Framing, DecodeServoCommandV1) {
+  fp::DecoderFrame decoder;
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x03, 0x00, 0x28, 0x23, 0xFA, 0x3D};
+  expectValidFrame(decoder, frame, sizeof(frame));
+}
+
+TEST(Framing, DecodeStatusV1) {
+  fp::DecoderFrame decoder;
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x01, 0x00, 0x2A,
+                                0x00, 0x03, 0x01, 0x42, 0x51, 0x88};
+  expectValidFrame(decoder, frame, sizeof(frame));
+}
+
+TEST(Framing, DecodeHeartbeatV1) {
+  fp::DecoderFrame decoder;
+  expectValidFrame(decoder, HEARTBEAT_FRAME, sizeof(HEARTBEAT_FRAME));
+}
+
+TEST(Framing, DecodeInvalidCrc) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x01, 0x55, 0xE6};
+  expectRejectedFrame(frame, sizeof(frame), Result::CRC_ERROR);
+}
+
+TEST(Framing, DecodeLengthTooLarge) {
+  // Rejected as soon as LEN is received, without waiting for payload or CRC.
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x08};
+  expectRejectedFrame(frame, sizeof(frame), Result::LENGTH_ERROR);
+}
+
+TEST(Framing, DecodeUnknownType) {
+  // Valid CRC for an unknown message type.
+  const std::uint8_t frame[] = {0xAA, 0x42, 0x01, 0x00, 0x60, 0x8C};
+  expectRejectedFrame(frame, sizeof(frame), Result::UNKNOWN_TYPE);
+}
+
+TEST(Framing, DecodeUnknownVersion) {
+  // Valid CRC for ARM_STATE with VERSION = 2.
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x02, 0x01, 0x01, 0x04, 0xBF};
+  expectRejectedFrame(frame, sizeof(frame), Result::UNKNOWN_VERSION);
+}
+
+TEST(Framing, DecodeCrcBeforeVersion) {
+  // Unknown version AND invalid CRC: CRC_ERROR must take priority.
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x02, 0x01, 0x01, 0x05, 0xBF};
+  expectRejectedFrame(frame, sizeof(frame), Result::CRC_ERROR);
+}
+
+TEST(Framing, DecodeHeartbeatWithPayload) {
+  const std::uint8_t frame[] = {0xAA, 0x02, 0x01, 0x01, 0x01, 0x88, 0x7D};
+  expectRejectedFrame(frame, sizeof(frame), Result::LENGTH_ERROR);
+}
+
+TEST(Framing, DecodeArmStateWithoutPayload) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x00, 0x9D, 0xC8};
+  expectRejectedFrame(frame, sizeof(frame), Result::LENGTH_ERROR);
+}
+
+TEST(Framing, DecodeNoiseBeforeStart) {
+  fp::DecoderFrame decoder;
+  const std::uint8_t noise[] = {0x00, 0x42, 0xFF};
+  for (std::uint8_t byte : noise) {
+    EXPECT_EQ(decoder.decoder(byte), Result::INCOMPLETE);
+    EXPECT_EQ(decoder.getFrameSize(), 0u);
+  }
+  expectValidFrame(decoder, HEARTBEAT_FRAME, sizeof(HEARTBEAT_FRAME));
+}
+
+TEST(Framing, DecodeStartByteInsidePayload) {
+  // The payload contains 0xAA and the CRC low byte is zero.
+  fp::DecoderFrame decoder;
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x03, 0x00, 0xAA, 0x23, 0x00, 0x40};
+  expectValidFrame(decoder, frame, sizeof(frame));
+}
+
+TEST(Framing, DecodeTwoFramesWithReset) {
+  fp::DecoderFrame decoder;
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x01, 0x54, 0xE6};
+  expectValidFrame(decoder, frame, sizeof(frame));
+  decoder.reset();
+  EXPECT_EQ(decoder.getFrameSize(), 0u);
+  expectValidFrame(decoder, HEARTBEAT_FRAME, sizeof(HEARTBEAT_FRAME));
+}
+
+TEST(Framing, DecodeResetDuringReception) {
+  fp::DecoderFrame decoder;
+  EXPECT_EQ(decoder.getFrameSize(), 0u);
+  EXPECT_EQ(decoder.decoder(0xAA), Result::INCOMPLETE);
+  EXPECT_EQ(decoder.decoder(0x01), Result::INCOMPLETE);
+  EXPECT_EQ(decoder.getFrameSize(), 2u);
+  decoder.reset();
+  EXPECT_EQ(decoder.getFrameSize(), 0u);
+  expectValidFrame(decoder, HEARTBEAT_FRAME, sizeof(HEARTBEAT_FRAME));
+}
