@@ -236,3 +236,144 @@ TEST(Framing, DecodeResetDuringReception) {
   EXPECT_EQ(decoder.getFrameSize(), 0u);
   expectValidFrame(decoder, HEARTBEAT_FRAME, sizeof(HEARTBEAT_FRAME));
 }
+
+// STATUS deserialization tests (Raspberry Pi reception).
+// Reference CRC bytes were calculated independently of the encoder.
+namespace {
+
+constexpr std::uint8_t STATUS_REFERENCE[] = {0xAA, 0x03, 0x01, 0x07, 0x00, 0x01, 0x34,
+                                             0x12, 0xA5, 0x02, 0x42, 0xC2, 0x12};
+
+void expectStatusReference(const fp::StatusV1 & message) {
+  EXPECT_EQ(message.arm_state, fp::ArmState::DISARMED);
+  EXPECT_EQ(message.watchdog_state, fp::WatchdogState::FAULT);
+  EXPECT_EQ(message.crc_error_count, 0x1234u);
+  EXPECT_EQ(message.protocol_error_count, 0xA5u);
+  EXPECT_EQ(message.protocol_error_code, fp::ProtocolErrorCode::UNKNOWN_VERSION);
+  EXPECT_EQ(message.protocol_error_value, 0x42u);
+}
+
+}  // namespace
+
+TEST(Framing, DeserializeStatusV1) {
+  fp::StatusV1 message{};
+  ASSERT_TRUE(fp::deserialize(STATUS_REFERENCE, sizeof(STATUS_REFERENCE), message));
+  expectStatusReference(message);
+}
+
+TEST(Framing, DeserializeStatusZeroValues) {
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x00, 0x00, 0x00,
+                                0x00, 0x00, 0x00, 0x00, 0xCD, 0x7C};
+
+  // Start with nonzero values to check that every field is overwritten.
+  fp::StatusV1 message{fp::ArmState::ARMED,
+                       fp::WatchdogState::FAULT,
+                       0xFFFF,
+                       0xFF,
+                       fp::ProtocolErrorCode::UNKNOWN_TYPE,
+                       0xFF};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+
+  EXPECT_EQ(message.arm_state, fp::ArmState::DISARMED);
+  EXPECT_EQ(message.watchdog_state, fp::WatchdogState::OK);
+  EXPECT_EQ(message.crc_error_count, 0u);
+  EXPECT_EQ(message.protocol_error_count, 0u);
+  EXPECT_EQ(message.protocol_error_code, fp::ProtocolErrorCode::NONE);
+  EXPECT_EQ(message.protocol_error_value, 0u);
+}
+
+TEST(Framing, DeserializeStatusMaxCounters) {
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x01, 0x01, 0xFF,
+                                0xFF, 0xFF, 0x01, 0xFF, 0xA2, 0x72};
+
+  fp::StatusV1 message{};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+
+  EXPECT_EQ(message.arm_state, fp::ArmState::ARMED);
+  EXPECT_EQ(message.watchdog_state, fp::WatchdogState::FAULT);
+  EXPECT_EQ(message.crc_error_count, 65535u);
+  EXPECT_EQ(message.protocol_error_count, 255u);
+  EXPECT_EQ(message.protocol_error_code, fp::ProtocolErrorCode::UNKNOWN_TYPE);
+  EXPECT_EQ(message.protocol_error_value, 255u);
+}
+
+TEST(Framing, DeserializeStatusInvalidFrameSize) {
+  fp::StatusV1 message{};
+  const std::uint8_t oversized[14] = {};
+
+  for (std::size_t size = 0; size < sizeof(STATUS_REFERENCE); ++size) {
+    EXPECT_FALSE(fp::deserialize(STATUS_REFERENCE, size, message));
+  }
+
+  EXPECT_FALSE(fp::deserialize(oversized, sizeof(oversized), message));
+}
+
+TEST(Framing, DeserializeStatusWrongType) {
+  // Correct physical size and CRC, but TYPE is SERVO_COMMAND.
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x07, 0x00, 0x00, 0x00,
+                                0x00, 0x00, 0x00, 0x00, 0x02, 0xCD};
+
+  fp::StatusV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeStatusWrongPayloadLength) {
+  // Deliberately inconsistent header: buffer has 13 bytes but LEN is 6.
+  const std::uint8_t frame[13] = {0xAA, 0x03, 0x01, 0x06};
+
+  fp::StatusV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeStatusInvalidArmState) {
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x02, 0x00, 0x00,
+                                0x00, 0x00, 0x00, 0x00, 0x2E, 0x1C};
+
+  fp::StatusV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeStatusInvalidWatchdogState) {
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x00, 0x02, 0x00,
+                                0x00, 0x00, 0x00, 0x00, 0x8D, 0xF7};
+
+  fp::StatusV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeStatusInvalidProtocolErrorCode) {
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x00, 0x00, 0x00,
+                                0x00, 0x00, 0x03, 0x00, 0x9E, 0x29};
+
+  fp::StatusV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DecodeAndDeserializeStatusV1) {
+  fp::DecoderFrame decoder;
+
+  for (std::size_t i = 0; i < sizeof(STATUS_REFERENCE) - 1; ++i) {
+    ASSERT_EQ(decoder.decoder(STATUS_REFERENCE[i]), Result::INCOMPLETE);
+  }
+
+  ASSERT_EQ(decoder.decoder(STATUS_REFERENCE[sizeof(STATUS_REFERENCE) - 1]), Result::FRAME_READY);
+
+  ASSERT_EQ(decoder.getFrameSize(), sizeof(STATUS_REFERENCE));
+
+  fp::StatusV1 message{};
+
+  ASSERT_TRUE(fp::deserialize(decoder.getFrame(), decoder.getFrameSize(), message));
+
+  decoder.reset();
+
+  expectStatusReference(message);
+
+  EXPECT_EQ(decoder.getFrameSize(), 0u);
+}

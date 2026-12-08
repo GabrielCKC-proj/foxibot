@@ -142,4 +142,38 @@ void DecoderFrame::reset() {
 const std::uint8_t * DecoderFrame::getFrame() const { return buffer; }
 std::size_t DecoderFrame::getFrameSize() const { return index; }
 
+bool deserialize(const std::uint8_t * frame, std::size_t size, StatusV1 & message) {
+  // frame size verification
+  if (size != 13) {
+    return false;
+  }
+
+  // Payload type verification
+  std::uint8_t payload_length;
+  if (frame[1] != static_cast<uint8_t>(MessageType::STATUS)) {
+    return false;
+  }
+  payload_length = frame[3];
+
+  // Payload length verification
+  if (payload_length != 7) {
+    return false;
+  }
+
+  // message rebuild
+  const std::uint8_t * payload = &frame[4];
+
+  if (payload[0] > 1 || payload[1] > 1 || payload[5] > 2) {
+    return false;
+  }
+
+  message.arm_state = static_cast<ArmState>(payload[0]);
+  message.watchdog_state = static_cast<WatchdogState>(payload[1]);
+  message.crc_error_count = payload[2] | static_cast<std::uint16_t>(payload[3] << 8);
+  message.protocol_error_count = static_cast<std::uint8_t>(payload[4]);
+  message.protocol_error_code = static_cast<ProtocolErrorCode>(payload[5]);
+  message.protocol_error_value = static_cast<std::uint8_t>(payload[6]);
+
+  return true;
+}
 }  // namespace foxibot::protocol

@@ -44,4 +44,9 @@ private:
   std::uint8_t index;
 };
 
+bool deserialize(const std::uint8_t * frame, std::size_t size, ArmStateV1 & message);
+
+bool deserialize(const std::uint8_t * frame, std::size_t size, ServoCommandV1 & message);
+
+bool deserialize(const std::uint8_t * frame, std::size_t size, StatusV1 & message);
 }  // namespace foxibot::protocol
