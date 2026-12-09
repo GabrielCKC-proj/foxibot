@@ -207,9 +207,9 @@ bool deserialize(const std::uint8_t * frame, std::size_t size,
   }
 
   // Message rebuild
-  message.servo_id = static_cast<uint8_t>(payload[0]);
-  message.sens = static_cast<uint8_t>(payload[1]);
-  message.angle = static_cast<int16_t>(payload[2] | static_cast<uint16_t>(payload[3] << 8));
+  message.servo_id = static_cast<std::uint8_t>(payload[0]);
+  message.sens = static_cast<std::uint8_t>(payload[1]);
+  message.angle = static_cast<std::int16_t>(payload[2] | static_cast<uint16_t>(payload[3] << 8));
 
   return true;
 }
