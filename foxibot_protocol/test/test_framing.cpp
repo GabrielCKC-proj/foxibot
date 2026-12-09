@@ -436,3 +436,75 @@ TEST(Framing, DeserializeArmStateEnabled) {
   ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
   EXPECT_EQ(message.state, fp::ArmState::ARMED);
 }
+
+TEST(Framing, DeserializeServoCommandeInvalidSize) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x04, 0x05, 0x00, 0x28, 0x23, 0x63, 0x1A};
+
+  fp::ServoCommandV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+TEST(Framing, DeserializeServoCommandeInvalidType) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x04, 0x05, 0x00, 0x28, 0x23, 0x63, 0x1A};
+
+  fp::ServoCommandV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+TEST(Framing, DeserializeServoCommandeInvalidVersion) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x02, 0x04, 0x05, 0x00, 0x28, 0x23, 0x63, 0x1A};
+
+  fp::ServoCommandV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+TEST(Framing, DeserializeServoCommandeInvalidPayloadLength) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x05, 0x05, 0x00, 0x28, 0x23, 0x63, 0x1A};
+
+  fp::ServoCommandV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+TEST(Framing, DeserializeServoCommandeInvalidServoId) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x15, 0x00, 0x28, 0x23, 0x63, 0x1A};
+
+  fp::ServoCommandV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+TEST(Framing, DeserializeServoCommandeInvalidSens) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x05, 0x02, 0x28, 0x23, 0x63, 0x1A};
+
+  fp::ServoCommandV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeServoCommandValidIdModified) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x01, 0x00, 0x28, 0x23, 0x63, 0x1A};
+  fp::ServoCommandV1 message{5, 0, 9000};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+  EXPECT_EQ(message.servo_id, 1);
+}
+TEST(Framing, DeserializeServoCommandeZeroAngle) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x05, 0x00, 0x00, 0x00, 0x63, 0x1A};
+  fp::ServoCommandV1 message{5, 0, 9000};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+  EXPECT_EQ(message.angle, 0);
+}
+TEST(Framing, DeserializeServoCommandPositiveAngle) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x05, 0x00, 0x28, 0x23, 0x63, 0x1A};
+  fp::ServoCommandV1 message{5, 1, 9000};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+  EXPECT_EQ(message.sens, 0);
+}
+TEST(Framing, DeserializeServoCommandNegativeAngle) {
+  const std::uint8_t frame[] = {0xAA, 0x00, 0x01, 0x04, 0x05, 0x01, 0x28, 0x23, 0x63, 0x1A};
+  fp::ServoCommandV1 message{5, 0, 9000};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+  EXPECT_EQ(message.sens, 1);
+}

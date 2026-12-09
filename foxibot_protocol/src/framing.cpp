@@ -141,6 +141,7 @@ void DecoderFrame::reset() {
 }
 const std::uint8_t * DecoderFrame::getFrame() const { return buffer; }
 std::size_t DecoderFrame::getFrameSize() const { return index; }
+
 bool deserialize(const std::uint8_t * frame, std::size_t size, ArmStateV1 & message) {
   // Frame size verification
   if (size != 7) {
@@ -176,7 +177,42 @@ bool deserialize(const std::uint8_t * frame, std::size_t size, ArmStateV1 & mess
   return true;
 }
 
-bool deserialize(const std::uint8_t * frame, std::size_t size, ServoCommandV1 & message);
+bool deserialize(const std::uint8_t * frame, std::size_t size,
+                 ServoCommandV1 & message) {  // Frame size verification
+  if (size != 10) {
+    return false;
+  }
+
+  // Message type verification
+  if (frame[1] != static_cast<std::uint8_t>(MessageType::SERVO_COMMAND)) {
+    return false;
+  }
+
+  // Version verification
+  if (frame[2] != SERVO_COMMAND_VERSION) {
+    return false;
+  }
+
+  // Payload length verification
+  const std::uint8_t payload_length = frame[3];
+  if (payload_length != 4) {
+    return false;
+  }
+
+  // Payload value verification
+  const std::uint8_t * payload = &frame[4];
+
+  if (payload[0] > 11 || payload[1] > 1) {
+    return false;
+  }
+
+  // Message rebuild
+  message.servo_id = static_cast<uint8_t>(payload[0]);
+  message.sens = static_cast<uint8_t>(payload[1]);
+  message.angle = static_cast<int16_t>(payload[2] | static_cast<uint16_t>(payload[3] << 8));
+
+  return true;
+}
 
 bool deserialize(const std::uint8_t * frame, std::size_t size, StatusV1 & message) {
   // Frame size verification
