@@ -47,11 +47,14 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/Src/app.cpp
+    ../../foxibot_protocol/src/crc.cpp
+    ../../foxibot_protocol/src/framing.cpp
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     App/Inc
+    ../../foxibot_protocol/include
 )
 
 # Add project symbols (macros)
