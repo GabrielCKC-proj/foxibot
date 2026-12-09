@@ -53,6 +53,9 @@ std::size_t encoder(const StatusV1 & message, std::uint8_t * frame, std::size_t 
 DecoderFrame::DecoderFrame() { reset(); }
 
 DecodeResult DecoderFrame::decoder(std::uint8_t byte) {
+  if (state == 6) {
+    reset();
+  }
   switch (state) {
     case 0:  // Start_byte verification
       if (byte == START_BYTE) {
