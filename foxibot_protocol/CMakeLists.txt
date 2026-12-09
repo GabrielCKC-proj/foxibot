@@ -18,7 +18,7 @@ add_library(${PROJECT_NAME}
 )
 
 add_executable(protocol_demo
-  src/protocol_demo.cpp
+  demo/protocol_demo.cpp
 )
 
 target_link_libraries(protocol_demo
@@ -44,6 +44,7 @@ install(TARGETS ${PROJECT_NAME}
 install(TARGETS protocol_demo
   DESTINATION lib/${PROJECT_NAME}
 )
+
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 
 if(BUILD_TESTING)
