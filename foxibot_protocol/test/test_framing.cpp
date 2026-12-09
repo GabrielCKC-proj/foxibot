@@ -377,3 +377,62 @@ TEST(Framing, DecodeAndDeserializeStatusV1) {
 
   EXPECT_EQ(decoder.getFrameSize(), 0u);
 }
+// ARM_STATE deserialization tests.
+
+TEST(Framing, DeserializeArmStateInvalidFrameSize) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x00, 0x75, 0xF6, 0x00};
+
+  fp::ArmStateV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeArmStateInvalidFrameType) {
+  const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x01, 0x00, 0x1D, 0x1B};
+
+  fp::ArmStateV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeArmStateInvalidFrameVersion) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x02, 0x01, 0x00, 0x25, 0xAF};
+
+  fp::ArmStateV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeArmStateInvalidPayloadLength) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x02, 0x00, 0x26, 0xA3};
+
+  fp::ArmStateV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeArmStateInvalidPayloadValue) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x03, 0x16, 0xC6};
+
+  fp::ArmStateV1 message{};
+
+  EXPECT_FALSE(fp::deserialize(frame, sizeof(frame), message));
+}
+
+TEST(Framing, DeserializeArmStateDisabled) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x00, 0x75, 0xF6};
+
+  fp::ArmStateV1 message{fp::ArmState::ARMED};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+  EXPECT_EQ(message.state, fp::ArmState::DISARMED);
+}
+
+TEST(Framing, DeserializeArmStateEnabled) {
+  const std::uint8_t frame[] = {0xAA, 0x01, 0x01, 0x01, 0x01, 0x54, 0xE6};
+
+  fp::ArmStateV1 message{fp::ArmState::DISARMED};
+
+  ASSERT_TRUE(fp::deserialize(frame, sizeof(frame), message));
+  EXPECT_EQ(message.state, fp::ArmState::ARMED);
+}
