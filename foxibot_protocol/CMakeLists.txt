@@ -17,6 +17,14 @@ add_library(${PROJECT_NAME}
   src/framing.cpp
 )
 
+add_executable(protocol_demo
+  src/protocol_demo.cpp
+)
+
+target_link_libraries(protocol_demo
+  ${PROJECT_NAME}
+)
+
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
@@ -33,6 +41,9 @@ install(TARGETS ${PROJECT_NAME}
   RUNTIME DESTINATION bin
 )
 
+install(TARGETS protocol_demo
+  DESTINATION lib/${PROJECT_NAME}
+)
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 
 if(BUILD_TESTING)
