@@ -27,5 +27,7 @@ public:
 
 private:
   I2C_HandleTypeDef * i2c_ = nullptr;
+
+  bool writeRegister_(std::uint8_t reg, std::uint8_t value);
 };
 }  // namespace foxibot::firmware
