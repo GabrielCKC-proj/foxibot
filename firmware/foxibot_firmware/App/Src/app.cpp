@@ -39,28 +39,16 @@ void app_main(void) {
     //   }
     // }
 
-    pca.setPulseTicks(2, 105);  // flexion
+    pca.setAngle(2, 0);  // flexion
     HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
     HAL_Delay(1000);
 
-    // pca.setPulseTicks(1, 120);  // 0
-    // HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    // HAL_Delay(1000);
-
-    // pca.setPulseTicks(0, 120);
-    // HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    // HAL_Delay(1000);
-
-    pca.setPulseTicks(2, 512);
+    pca.setAngle(2, 9000);  // flexion
     HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
     HAL_Delay(1000);
 
-    // pca.setPulseTicks(1, 500);
-    // HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    // HAL_Delay(1000);
-
-    // pca.setPulseTicks(0, 420);
-    // HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    // HAL_Delay(1000);
+    pca.setAngle(2, 18000);  // flexion
+    HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
+    HAL_Delay(1000);
   }
 }

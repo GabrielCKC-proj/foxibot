@@ -54,4 +54,15 @@ bool Pca9685::setPulseTicks(std::uint8_t voie, std::uint16_t pas) {
   return HAL_I2C_Mem_Write(i2c_, PCA9685_ADDRESS, LED0_ON_L + 4 * voie, I2C_MEMADD_SIZE_8BIT, data,
                            4, 10) == HAL_OK;
 }
+
+bool Pca9685::setAngle(std::uint8_t voie, std::uint16_t centidegres) {
+  if (centidegres > MAX_CENTIDEG) {
+    return false;
+  }
+
+  std::uint32_t pas =
+      PULSE_MIN + static_cast<std::uint32_t>(centidegres) * (PULSE_MAX - PULSE_MIN) / MAX_CENTIDEG;
+
+  return setPulseTicks(voie, static_cast<std::uint16_t>(pas));
+}
 }  // namespace foxibot::firmware

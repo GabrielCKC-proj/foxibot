@@ -14,6 +14,9 @@ constexpr std::uint8_t MODE1_RESTART = 0x80;
 constexpr std::uint8_t PRE_SCALE = 0xFE;
 constexpr std::uint8_t PRE_SCALE_50HZ = 121;
 constexpr std::uint16_t MAX_PWM_COUNT = 4095;
+constexpr std::uint16_t PULSE_MIN = 105;
+constexpr std::uint16_t PULSE_MAX = 500;
+constexpr std::uint16_t MAX_CENTIDEG = 18000;
 
 class Pca9685 {
 public:
