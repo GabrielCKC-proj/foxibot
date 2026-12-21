@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "stm32l4xx_hal.h"
+#include "stm32l4xx_hal_i2c.h"
 
 namespace foxibot::firmware {
 Pca9685::Pca9685(I2C_HandleTypeDef * hi2c) : i2c_(hi2c) {}
@@ -35,4 +36,22 @@ bool Pca9685::init() {
   return true;
 }
 
+bool Pca9685::setPulseTicks(std::uint8_t voie, std::uint16_t pas) {
+  if (voie >= 16) {
+    return false;
+  }
+  if (pas > MAX_PWM_COUNT) {
+    return false;
+  }
+  std::uint8_t l = static_cast<std::uint8_t>(pas & 0xFF);
+  std::uint8_t h = static_cast<std::uint8_t>(pas >> 8);
+  std::uint8_t data[4] = {
+      0,
+      0,
+      l,
+      h,
+  };
+  return HAL_I2C_Mem_Write(i2c_, PCA9685_ADDRESS, LED0_ON_L + 4 * voie, I2C_MEMADD_SIZE_8BIT, data,
+                           4, 10) == HAL_OK;
+}
 }  // namespace foxibot::firmware
