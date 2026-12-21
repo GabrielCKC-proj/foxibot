@@ -48,6 +48,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/Src/app.cpp
     App/Src/pca9685.cpp
+    App/Src/safety.cpp
     ../../foxibot_protocol/src/crc.cpp
     ../../foxibot_protocol/src/framing.cpp
 )
