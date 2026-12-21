@@ -13,9 +13,9 @@ extern UART_HandleTypeDef huart2;
 extern I2C_HandleTypeDef hi2c1;
 
 void app_main(void) {
-  // std::uint8_t octet = 0;
-  // foxibot::protocol::ServoCommandV1 cmd{};
-  // foxibot::protocol::DecoderFrame decoder;
+  std::uint8_t octet = 0;
+  foxibot::protocol::ServoCommandV1 cmd{};
+  foxibot::protocol::DecoderFrame decoder;
 
   foxibot::firmware::Pca9685 pca(&hi2c1);
 
@@ -32,23 +32,13 @@ void app_main(void) {
   HAL_Delay(1000);
 
   while (true) {
-    // if (HAL_UART_Receive(&huart2, &octet, 1, 10) == HAL_OK) {
-    //   if (decoder.decoder(octet) == foxibot::protocol::DecodeResult::FRAME_READY &&
-    //       foxibot::protocol::deserialize(decoder.getFrame(), decoder.getFrameSize(), cmd)) {
-    //     HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    //   }
-    // }
-
-    pca.setAngle(2, 0);  // flexion
-    HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    HAL_Delay(1000);
-
-    pca.setAngle(2, 9000);  // flexion
-    HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    HAL_Delay(1000);
-
-    pca.setAngle(2, 18000);  // flexion
-    HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-    HAL_Delay(1000);
+    if (HAL_UART_Receive(&huart2, &octet, 1, 10) == HAL_OK) {
+      if (decoder.decoder(octet) == foxibot::protocol::DecodeResult::FRAME_READY &&
+          foxibot::protocol::deserialize(decoder.getFrame(), decoder.getFrameSize(), cmd)) {
+        pca.setAngle(cmd.servo_id, cmd.angle);
+        HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
+        HAL_Delay(1000);
+      }
+    }
   }
 }
