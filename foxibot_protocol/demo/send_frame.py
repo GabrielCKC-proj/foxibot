@@ -19,9 +19,9 @@
 # THE SOFTWARE.
 
 
-import serial
-
 import time
+
+import serial
 
 port = serial.Serial(port='/dev/ttyACM0', baudrate=115200, timeout=0.01)
 

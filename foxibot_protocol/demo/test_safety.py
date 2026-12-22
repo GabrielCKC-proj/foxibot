@@ -48,7 +48,7 @@ def build_heartbeat():
 
 
 def build_arm(state):
-    return build_frame(1, 1, len(bytes([state])), bytes([state]))  # 1 = arm_type and 1 = arm_version
+    return build_frame(1, 1, len(bytes([state])), bytes([state]))  # 1 = arm_type, 1 = arm_version
 
 
 def build_servo(servo_id, sens, angle):
@@ -69,8 +69,8 @@ def main():
             now = time.monotonic()
             elapsed = now - start
 
-            if (SEND_HEARTBEAT and elapsed < HEARTBEAT_STOP_S 
-                and now - last_heartbeat >= HEARTBEAT_PERIOD_S):
+            if (SEND_HEARTBEAT and elapsed < HEARTBEAT_STOP_S
+                    and now - last_heartbeat >= HEARTBEAT_PERIOD_S):
                 ser.write(build_heartbeat())
                 print('hb', build_heartbeat().hex(' '))
                 last_heartbeat = now
