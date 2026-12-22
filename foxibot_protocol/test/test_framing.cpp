@@ -370,7 +370,7 @@ TEST(Framing, DeserializeStatusInvalidWatchdogState) {
 
 TEST(Framing, DeserializeStatusInvalidProtocolErrorCode) {
   const std::uint8_t frame[] = {0xAA, 0x03, 0x01, 0x07, 0x00, 0x00, 0x00,
-                                0x00, 0x00, 0x03, 0x00, 0x9E, 0x29};
+                                0x00, 0x00, 0x04, 0x00, 0x09, 0xB0};
 
   fp::StatusV1 message{};
 

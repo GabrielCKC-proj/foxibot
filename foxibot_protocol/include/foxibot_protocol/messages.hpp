@@ -43,7 +43,11 @@ enum class ArmState : std::uint8_t { DISARMED = 0, ARMED = 1 };
 
 enum class WatchdogState : std::uint8_t { OK = 0, FAULT = 1 };
 
-enum class ProtocolErrorCode : std::uint8_t { NONE = 0, UNKNOWN_TYPE = 1, UNKNOWN_VERSION = 2 };
+enum class ProtocolErrorCode : std::uint8_t {
+  NONE = 0,
+  UNKNOWN_TYPE = 1,
+  UNKNOWN_VERSION = 2,
+  INVALIDE_FRAME_LENGTH = 3};
 
 struct ServoCommandV1 {
   std::uint8_t servo_id;

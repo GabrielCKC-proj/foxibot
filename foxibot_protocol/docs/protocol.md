@@ -285,6 +285,9 @@ UNKNOWN_TYPE    + TYPE reçu
 UNKNOWN_VERSION + VERSION reçue
 ```
 
+- 0 = NONE, 1 = UNKNOWN_TYPE, 2 = UNKNOWN_VERSION, 3 = LENGTH_ERROR
+- PROTOCOL_ERROR_VALUE vaut toujours 0 dans le firmware actuel.
+
 ---
 
 ### Exclus de V1

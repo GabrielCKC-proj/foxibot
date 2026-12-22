@@ -135,8 +135,8 @@ void app_main(void) {
           safety.onCrcError();
           break;
         case foxibot::protocol::DecodeResult::LENGTH_ERROR:
-          safety.onProtocolError(foxibot::protocol::ProtocolErrorCode::NONE,
-                                 0);  // TODO: code LENGTH_ERROR
+          safety.onProtocolError(foxibot::protocol::ProtocolErrorCode::INVALIDE_FRAME_LENGTH,
+                                 0);  
           break;
         case foxibot::protocol::DecodeResult::UNKNOWN_TYPE:
           safety.onProtocolError(foxibot::protocol::ProtocolErrorCode::UNKNOWN_TYPE, 0);

@@ -263,7 +263,7 @@ bool deserialize(const std::uint8_t * frame, std::size_t size, StatusV1 & messag
   // Payload value verification
   const std::uint8_t * payload = &frame[4];
 
-  if (payload[0] > 1 || payload[1] > 1 || payload[5] > 2) {
+  if (payload[0] > 1 || payload[1] > 1 || payload[5] > 3) {
     return false;
   }
 
