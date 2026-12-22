@@ -19,7 +19,7 @@ jobs:
           rosdep update
           rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
           # liste explicite : on l'allonge à chaque nouveau package
-          PKGS="foxibot_common foxibot_math foxibot_kinematics foxibot_protocol"
+          PKGS="foxibot_common foxibot_math foxibot_kinematics foxibot_protocol foxibot_hardware"
           colcon build --packages-up-to $PKGS --event-handlers console_cohesion+
           colcon test --packages-select $PKGS --event-handlers console_direct+
           colcon test-result --verbose
