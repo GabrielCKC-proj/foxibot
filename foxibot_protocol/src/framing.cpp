@@ -161,7 +161,7 @@ void DecoderFrame::reset() {
   index = 0;
   for (int i = 0; i < 13; i++) {
     buffer[i] = 0;
-  };
+  }
 }
 const std::uint8_t * DecoderFrame::getFrame() const { return buffer; }
 std::size_t DecoderFrame::getFrameSize() const { return index; }
