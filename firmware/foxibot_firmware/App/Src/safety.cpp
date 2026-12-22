@@ -25,14 +25,16 @@ void Safety::onArmState(foxibot::protocol::ArmState ask) {
     status_.arm_state = ask;
   }
 }
-void Safety::checkWatchdog() {
+bool Safety::checkWatchdog() {
   if (!lastHeartbeatSeen_ || status_.watchdog_state == foxibot::protocol::WatchdogState::FAULT) {
-    return;
+    return false;
   }
   if (HAL_GetTick() - lastHeartbeatMs_ > WATCHDOG_TIMEOUT_MS) {
     status_.watchdog_state = foxibot::protocol::WatchdogState::FAULT;
     status_.arm_state = protocol::ArmState::DISARMED;
+    return true;
   }
+  return false;
 }
 void Safety::onCrcError() { status_.crc_error_count++; }
 void Safety::onProtocolError(foxibot::protocol::ProtocolErrorCode code, std::uint8_t value) {

@@ -6,7 +6,7 @@
 #include "foxibot_protocol/messages.hpp"
 
 namespace foxibot::firmware {
-constexpr std::_uint32_t WATCHDOG_TIMEOUT_MS = 600;
+constexpr std::uint32_t WATCHDOG_TIMEOUT_MS = 600;
 
 class Safety {
 public:
@@ -16,7 +16,7 @@ public:
   void onArmState(foxibot::protocol::ArmState ask);
   void onCrcError();
   void onProtocolError(foxibot::protocol::ProtocolErrorCode code, std::uint8_t value);
-  void checkWatchdog();
+  bool checkWatchdog();
   bool canMove() const;
   const foxibot::protocol::StatusV1 & status() const;
 

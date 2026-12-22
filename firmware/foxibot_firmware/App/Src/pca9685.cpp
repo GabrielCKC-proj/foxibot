@@ -21,7 +21,12 @@ bool Pca9685::writeRegister_(std::uint8_t reg, std::uint8_t value) {
       HAL_I2C_Mem_Write(i2c_, PCA9685_ADDRESS, reg, I2C_MEMADD_SIZE_8BIT, &value, 1, 10);
   return isWritten == HAL_OK;
 }
-
+bool Pca9685::disableAll() {
+  if (Pca9685::writeRegister_(ALL_LED_OFF, FULL_OFF) != true) {
+    return false;
+  }
+  return true;
+}
 bool Pca9685::init() {
   if (Pca9685::writeRegister_(MODE1, MODE1_SLEEP) != true) {
     return false;

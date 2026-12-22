@@ -7,6 +7,8 @@
 namespace foxibot::firmware {
 constexpr std::uint8_t PCA9685_ADDRESS = 0x40 << 1;
 constexpr std::uint8_t LED0_ON_L = 0x06;
+constexpr std::uint8_t ALL_LED_OFF = 0xFD;
+constexpr std::uint8_t FULL_OFF = 0x10;
 constexpr std::uint8_t MODE1 = 0x00;
 constexpr std::uint8_t MODE1_SLEEP = 0x10;
 constexpr std::uint8_t MODE1_AI = 0x20;
@@ -27,6 +29,7 @@ public:
   bool isReady();
   bool setPulseTicks(std::uint8_t voie, std::uint16_t pas);
   bool setAngle(std::uint8_t voie, std::uint16_t centidegres);
+  bool disableAll();
 
 private:
   I2C_HandleTypeDef * i2c_ = nullptr;
