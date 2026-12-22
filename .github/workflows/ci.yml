@@ -4,13 +4,22 @@ jobs:
   build-and-test:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ros_ws/src/foxibot
       - uses: ros-tooling/setup-ros@v0.7
         with:
           required-ros-distributions: jazzy
-      - uses: ros-tooling/action-ros-ci@v0.4
-        with:
-          target-ros2-distro: jazzy
+      - name: Build et tests
+        shell: bash
+        working-directory: ros_ws
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          echo "PYTHONPATH=$PYTHONPATH"
+          rosdep update
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
           # liste explicite : on l'allonge à chaque nouveau package
-          package-name: foxibot_common foxibot_math foxibot_kinematics foxibot_protocol
-          colcon-defaults: |
-            {"build": {"executor": "sequential"}, "test": {"executor": "sequential"}}
+          PKGS="foxibot_common foxibot_math foxibot_kinematics foxibot_protocol"
+          colcon build --packages-up-to $PKGS --event-handlers console_cohesion+
+          colcon test --packages-select $PKGS --event-handlers console_direct+
+          colcon test-result --verbose
