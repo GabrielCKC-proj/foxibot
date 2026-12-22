@@ -178,7 +178,7 @@ ANGLE    : int16_t, échelle 0.01°, little-endian ; le firmware n’applique qu
 Direction :
 
 ```text
-Raspberry Pi → STM32
+Jetson → STM32
 ```
 
 Payload :
@@ -198,6 +198,10 @@ Le STM32 démarre en `DISARMED`.
 
 Les trames peuvent être reçues et décodées en état `DISARMED`, mais elles ne doivent pas provoquer de mouvement tant qu’un armement explicite n’a pas été reçu.
 
+En `DISARMED`, les SERVO_COMMAND sont décodées mais ignorées.
+
+Une demande `ARMED` est refusée tant qu’aucun HEARTBEAT valide n’a été reçu, et toujours refusée en FAULT. Une demande `DISARMED` est acceptée à tout moment.
+
 ---
 
 ### HEARTBEAT V1
@@ -205,7 +209,7 @@ Les trames peuvent être reçues et décodées en état `DISARMED`, mais elles n
 Direction :
 
 ```text
-Jetson ↔ STM32
+Jetson -> STM32
 ```
 
 Payload vide :
@@ -362,7 +366,7 @@ La reprise est volontaire.
 
 L’utilisateur doit soit :
 - éteindre/rallumer Foxibot ;
-- relancer le launch/script côté Pi.
+- relancer le launch/script côté Jetson.
 
 Au redémarrage :
 
