@@ -1,9 +1,9 @@
 # Communication Protocol — Foxibot
-## Raspberry Pi 5 ↔ STM32 Motor Controller
+## Jetson Orin Nano ↔ STM32 Motor Controller
 
 ## Objectif
 
-Ce document spécifie le contrat de communication entre le Raspberry Pi 5 et le STM32 du prototype actuel de Foxibot.
+Ce document spécifie le contrat de communication entre la Jetson Orin Nano et le STM32 (NUCLEO-L432KC) du prototype actuel de Foxibot.
 
 Le protocole reste indépendant de ROS, de la cinématique et du comportement haut niveau.
 
@@ -148,7 +148,7 @@ Vecteur de test :
 Direction :
 
 ```text
-Raspberry Pi → STM32
+Jetson → STM32
 ```
 
 Période :
@@ -166,9 +166,9 @@ Payload :
 Avec :
 
 ```text
-ID_SERVO : identifiant du servo
-SENS     : 0 = positif, 1 = négatif
-ANGLE    : int16_t, échelle 0.01°, little-endian
+ID_SERVO : uint8_t, 0 à 11, utilisé directement comme voie du PCA9685
+SENS     : 0 ou 1 (autre valeur : trame rejetée) ; ignoré par le firmware actuel
+ANGLE    : int16_t, échelle 0.01°, little-endian ; le firmware n’applique que 0 à 18000 (0° à 180°)
 ```
 
 ---
@@ -205,7 +205,7 @@ Les trames peuvent être reçues et décodées en état `DISARMED`, mais elles n
 Direction :
 
 ```text
-Raspberry Pi ↔ STM32
+Jetson ↔ STM32
 ```
 
 Payload vide :
@@ -233,7 +233,7 @@ Le heartbeat signifie uniquement :
 Direction :
 
 ```text
-STM32 → Raspberry Pi
+STM32 → Jetson
 ```
 
 Période nominale :
@@ -242,7 +242,7 @@ Période nominale :
 500 ms = 2 Hz
 ```
 
-Un `STATUS` est aussi envoyé immédiatement après un changement d’état important ou une erreur protocole.
+Un `STATUS` est aussi envoyé immédiatement quand `ARM_STATE` change sur demande, et au passage en FAULT. Les erreurs CRC et protocole sont signalées dans le STATUS périodique suivant (500 ms max).
 
 Payload :
 
@@ -274,6 +274,7 @@ Erreurs prévues :
 ```text
 UNKNOWN_TYPE
 UNKNOWN_VERSION
+INVALIDE_FRAME_LENGTH
 ```
 
 `PROTOCOL_ERROR_VALUE` contient la valeur reçue ayant provoqué l’erreur.
@@ -285,8 +286,9 @@ UNKNOWN_TYPE    + TYPE reçu
 UNKNOWN_VERSION + VERSION reçue
 ```
 
-- 0 = NONE, 1 = UNKNOWN_TYPE, 2 = UNKNOWN_VERSION, 3 = LENGTH_ERROR
-- PROTOCOL_ERROR_VALUE vaut toujours 0 dans le firmware actuel.
+Codes : 0 = NONE, 1 = UNKNOWN_TYPE, 2 = UNKNOWN_VERSION, 3 = INVALIDE_FRAME_LENGTH.
+
+`PROTOCOL_ERROR_VALUE` vaut toujours 0 dans le firmware actuel (le décodeur efface la trame avant de signaler l’erreur).
 
 ---
 
@@ -312,27 +314,38 @@ STATUS        : 500 ms = 2 Hz
 WATCHDOG      : 600 ms
 ```
 
-### Perte du heartbeat Pi côté STM32
+### Perte du heartbeat Jetson côté STM32
 
-Après `600 ms` sans heartbeat Pi valide :
+Le watchdog ne démarre qu’à la réception du premier HEARTBEAT valide.
+Avant ce premier HEARTBEAT, une demande `ARMED` est refusée.
+
+Après `600 ms` sans HEARTBEAT valide :
 
 ```text
 timeout heartbeat
       ↓
-WATCHDOG_FAULT
+WATCHDOG_STATE = FAULT, ARM_STATE = DISARMED
       ↓
-DEFAULT_POSE locale
+STATUS envoyé immédiatement
+      ↓
+pose de repli locale
+      ↓
+coupure de toutes les sorties PWM
 ```
 
-La pose par défaut doit être stockée localement dans le STM32.
+Pose de repli, stockée dans le STM32 : les 4 genoux (voies 2, 5, 8 et 11) à 9000 (90,00°), un par seconde. Elle dure environ 4 s et bloque la boucle principale : pendant ce temps, aucune trame n’est lue et aucun STATUS n’est envoyé.
+
+Le FAULT est mémorisé jusqu’au reset du STM32 : en FAULT, les demandes `ARMED` sont ignorées et les SERVO_COMMAND n’ont aucun effet.
 
 Pas de reprise automatique.
 
 ---
 
-### Perte du heartbeat STM32 côté Pi
+### Perte du STM32 côté Jetson
 
-Après `600 ms` sans heartbeat STM32 valide :
+Le STM32 n’envoie pas de HEARTBEAT : son `STATUS` périodique (500 ms) en tient lieu.
+
+Après `1000 ms` sans STATUS STM32 valide (2 périodes manquées) :
 
 ```text
 MCU OFFLINE affiché dans l’UI
@@ -384,9 +397,13 @@ Il n’existe pas de seuil CRC provoquant directement l’arrêt du robot.
 ### LEN invalide
 
 ```text
-trame rejetée
+trame rejetée (LEN > 7, LEN ≠ 0 pour un HEARTBEAT, ou LEN = 0 pour un autre TYPE)
 resynchronisation
 retour SEARCH_START
+PROTOCOL_ERROR_COUNT++
+PROTOCOL_ERROR_CODE  = INVALIDE_FRAME_LENGTH
+PROTOCOL_ERROR_VALUE = 0
+signalé dans le STATUS périodique suivant (500 ms max)
 ```
 
 ---
@@ -397,8 +414,8 @@ retour SEARCH_START
 trame rejetée
 PROTOCOL_ERROR_COUNT++
 PROTOCOL_ERROR_CODE  = UNKNOWN_TYPE
-PROTOCOL_ERROR_VALUE = TYPE reçu
-STATUS immédiat
+PROTOCOL_ERROR_VALUE = 0 (TYPE reçu prévu, pas encore implémenté)
+signalé dans le STATUS périodique suivant (500 ms max)
 ```
 
 ---
@@ -409,8 +426,8 @@ STATUS immédiat
 trame rejetée
 PROTOCOL_ERROR_COUNT++
 PROTOCOL_ERROR_CODE  = UNKNOWN_VERSION
-PROTOCOL_ERROR_VALUE = VERSION reçue
-STATUS immédiat
+PROTOCOL_ERROR_VALUE = 0 (VERSION reçue prévue, pas encore implémentée) 
+signalé dans le STATUS périodique suivant (500 ms max)
 ```
 
 Le payload ne doit pas être interprété avec une autre version.
@@ -473,7 +490,7 @@ En cas d’erreur :
 RESYNC → SEARCH_START
 ```
 
-Cette FSM UART est distincte de la machine à états globale du STM32 (`DISARMED`, `ARMED`, `WATCHDOG_FAULT`, etc.).
+Cette FSM UART est distincte de l’état de sécurité du STM32 (`ArmState` : `DISARMED` / `ARMED`, et `WatchdogState` : `OK` / `FAULT`).
 
 ---
 
@@ -506,13 +523,13 @@ Cette FSM UART est distincte de la machine à états globale du STM32 (`DISARMED
 - resynchronisation
 - watchdog
 - saturation du compteur protocole
-- STATUS immédiat après erreur
+- STATUS après erreur (dans le STATUS périodique suivant, 500 ms max)
 
-# IV. Constantes numériques encore à fixer dans le code
+# IV. Constantes numériques (fixées dans le code)
 
-Les décisions d’architecture sont closes. Il reste seulement à attribuer quelques valeurs numériques d’implémentation :
-
-- valeur du byte `START`
-- identifiants numériques des `TYPE`
-- identifiants numériques des `PROTOCOL_ERROR_CODE`
-- encodage/taille concret de `ID_SERVO`
+- `START` = `0xAA`
+- `TYPE` : SERVO_COMMAND = 0, ARM_STATE = 1, HEARTBEAT = 2, STATUS = 3
+- `VERSION` = 1 pour tous les messages V1
+- `PROTOCOL_ERROR_CODE` : NONE = 0, UNKNOWN_TYPE = 1, UNKNOWN_VERSION = 2, INVALIDE_FRAME_LENGTH = 3
+- `ID_SERVO` : `uint8_t`, de 0 à 11 (au-delà, trame rejetée)
+- `LEN` maximal : 7 octets

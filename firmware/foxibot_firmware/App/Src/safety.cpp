@@ -38,7 +38,9 @@ bool Safety::checkWatchdog() {
 }
 void Safety::onCrcError() { status_.crc_error_count++; }
 void Safety::onProtocolError(foxibot::protocol::ProtocolErrorCode code, std::uint8_t value) {
-  status_.protocol_error_count++;
+  if (status_.protocol_error_count <255){
+    status_.protocol_error_count++;
+  }
   status_.protocol_error_code = code;
   status_.protocol_error_value = value;
 }
