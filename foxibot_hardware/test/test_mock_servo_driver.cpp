@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-
 #include "foxibot_hardware/mock_servo_driver.hpp"
 #include "foxibot_hardware/servo_config.hpp"
 #include "gtest/gtest.h"
@@ -30,6 +29,8 @@ void arm(fh::MockServoDriver & mock) {
   mock.read(t);
   mock.setEnabled(true);
   mock.read(t);
+
+  EXPECT_TRUE(mock.state().armed);
 }
 
 TEST(MockServoDriver, RefusesArmingBeforeFirstRead) {

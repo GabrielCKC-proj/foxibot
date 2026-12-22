@@ -17,7 +17,7 @@ find_package(foxibot_protocol REQUIRED)
 add_library(${PROJECT_NAME}
   src/lib/servo_config.cpp
   src/lib/mock_servo_driver.cpp     # étape 3
-  # src/lib/hardware_manager.cpp      # étape 4
+  src/lib/hardware_manager.cpp      # étape 4
   # src/lib/stm32_servo_bridge.cpp    # étape 6
   # src/lib/posix_serial_port.cpp     # étape 7
 )
@@ -56,7 +56,7 @@ if(BUILD_TESTING)
   foreach(test_name
       test_servo_config
       test_mock_servo_driver        # étape 3
-      # test_hardware_manager         # étape 4
+      test_hardware_manager         # étape 4
       # test_stm32_servo_bridge       # étape 6
   )
     ament_add_gtest(${test_name} test/${test_name}.cpp)
