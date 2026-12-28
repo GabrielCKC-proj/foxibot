@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-
 #pragma once
 
 #include <fcntl.h>  // open(), O_RDWR, O_NOCTTY, O_NONBLOCK
@@ -35,7 +34,7 @@
 
 namespace foxibot::hardware {
 
-class PosixSerialPort : SerialInterface {
+class PosixSerialPort : public SerialInterface {
 public:
   PosixSerialPort() = default;
   ~PosixSerialPort() override;

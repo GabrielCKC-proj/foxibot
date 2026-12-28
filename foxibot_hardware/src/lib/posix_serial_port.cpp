@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-
 #include "foxibot_hardware/posix_serial_port.hpp"
 
 #include <fcntl.h>
@@ -27,7 +26,10 @@
 
 namespace foxibot::hardware {
 
-PosixSerialPort::~PosixSerialPort() { ::close(fd_); }
+PosixSerialPort::~PosixSerialPort() {
+  ::close(fd_);
+  fd_ = -1;
+}
 
 bool PosixSerialPort::open(const std::string & path) {
   if (fd_ != -1) {
@@ -39,7 +41,7 @@ bool PosixSerialPort::open(const std::string & path) {
   }
   struct termios infos{};
   if (::tcgetattr(fd_, &infos) != 0) {
-    ::close(fd_);
+    close();
     return false;
   }
   cfmakeraw(&infos);
@@ -47,7 +49,7 @@ bool PosixSerialPort::open(const std::string & path) {
   cfsetispeed(&infos, B115200);
   cfsetospeed(&infos, B115200);
   if (tcsetattr(fd_, TCSANOW, &infos) != 0) {
-    ::close(fd_);
+    close();
     return false;
   }
   tcflush(fd_, TCIOFLUSH);
