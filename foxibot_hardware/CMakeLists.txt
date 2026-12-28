@@ -19,7 +19,7 @@ add_library(${PROJECT_NAME}
   src/lib/mock_servo_driver.cpp     # étape 3
   src/lib/hardware_manager.cpp      # étape 4
   src/lib/stm32_servo_bridge.cpp    # étape 6
-  # src/lib/posix_serial_port.cpp     # étape 7
+  src/lib/posix_serial_port.cpp     # étape 7
 )
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
